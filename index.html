@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Team Manager</title>
+<style>
+  :root{
+    --bg:#0f1115;
+    --panel:#191c23;
+    --panel2:#21252e;
+    --line:#2c313c;
+    --text:#e8eaed;
+    --muted:#8b93a1;
+    --accent:#3ddc84;
+    --accent2:#4f9cff;
+    --danger:#ff5d5d;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;
+    line-height:1.4;
+    padding-bottom:90px;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    padding:18px 16px 12px;
+    text-align:center;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#171a21,#0f1115);
+    position:sticky;top:0;z-index:20;
+  }
+  header h1{margin:0;font-size:20px;letter-spacing:.3px}
+  header h1 span{color:var(--accent)}
+  header p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+  main{max-width:640px;margin:0 auto;padding:16px}
+  .view{display:none;animation:fade .2s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h2.section{font-size:15px;margin:0 0 12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px;
+    margin-bottom:12px;
+  }
+
+  .row{display:flex;gap:8px;align-items:center}
+  input,select,textarea{
+    width:100%;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:11px 12px;
+    border-radius:10px;
+    font-size:15px;
+    outline:none;
+    font-family:inherit;
+  }
+  input:focus,select:focus{border-color:var(--accent2)}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}
+  .field{margin-bottom:10px}
+
+  button{
+    cursor:pointer;
+    border:none;
+    font-family:inherit;
+    font-size:15px;
+    border-radius:10px;
+    padding:11px 14px;
+    background:var(--accent);
+    color:#07130b;
+    font-weight:600;
+    transition:filter .15s,transform .05s;
+  }
+  button:active{transform:scale(.97)}
+  button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  button.ghost{background:transparent;color:var(--muted);padding:6px 8px;font-size:13px}
+  button.icon{background:transparent;color:var(--danger);padding:6px 10px;font-size:18px;line-height:1}
+  button.wide{width:100%}
+
+  .list-item{
+    display:flex;align-items:center;gap:10px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:11px 12px;
+    margin-bottom:8px;
+  }
+  .list-item .avatar{
+    width:38px;height:38px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;color:#07130b;flex:none;
+  }
+  .list-item .meta{flex:1;min-width:0}
+  .list-item .meta .name{font-weight:600;font-size:15px}
+  .list-item .meta .sub{font-size:12px;color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:24px 8px;font-size:14px}
+
+  .pill{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .pill.win{color:var(--accent);border-color:#265e3f}
+  .pill.loss{color:var(--danger);border-color:#5e2626}
+  .pill.next{color:var(--accent2);border-color:#2a4a73}
+
+  /* Bottom nav */
+  nav{
+    position:fixed;bottom:0;left:0;right:0;
+    display:flex;justify-content:space-around;
+    background:#14171d;
+    border-top:1px solid var(--line);
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    z-index:30;
+  }
+  nav button{
+    background:none;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:10px;font-weight:600;padding:4px 6px;flex:1;
+  }
+  nav button .ico{font-size:20px}
+  nav button.active{color:var(--accent)}
+
+  /* Field */
+  .field-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:2/3;
+    background:
+      linear-gradient(180deg,#1f7a44,#2a9a56);
+    border:3px solid #ffffff55;
+    border-radius:12px;
+    overflow:hidden;
+    touch-action:none;
+    user-select:none;
+  }
+  .field-wrap .mark{position:absolute;border:2px solid #ffffff55;pointer-events:none}
+  .fw-halfway{top:50%;left:0;right:0;height:0;border-top:2px solid #ffffff55}
+  .fw-circle{top:50%;left:50%;width:28%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+  .fw-box-top{top:0;left:20%;right:20%;height:16%;border-top:none}
+  .fw-box-bot{bottom:0;left:20%;right:20%;height:16%;border-bottom:none}
+  .fw-spot{width:6px;height:6px;border-radius:50%;background:#ffffff88;border:none}
+
+  .pos{
+    position:absolute;
+    width:52px;height:52px;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    border:2px dashed #ffffff88;
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;
+    font-size:9px;color:#ffffffcc;text-align:center;
+    background:#0000002e;
+    touch-action:none;
+  }
+  .pos.filled{border-style:solid;border-color:#07130b;color:#07130b;font-weight:700}
+  .pos .pname{font-size:9px;line-height:1.05;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pos .plabel{font-size:8px;opacity:.85}
+  .pos.drag-over{border-color:var(--accent);background:#3ddc8455}
+
+  .bench{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{
+    display:flex;align-items:center;gap:6px;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:6px 12px 6px 6px;
+    font-size:13px;cursor:grab;
+    touch-action:none;user-select:none;
+  }
+  .chip .dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#07130b}
+  .chip.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .chip.on-field{opacity:.4}
+
+  .hint{font-size:12px;color:var(--muted);margin:10px 0 2px;text-align:center}
+
+  /* Lineup segmented switch */
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px;gap:4px}
+  .seg button{flex:1;background:transparent;color:var(--muted);font-weight:600;font-size:14px;padding:9px 6px;border-radius:9px;transition:background .15s,color .15s}
+  .seg button.active{background:var(--accent);color:#07130b}
+  .pos .pcompare{font-size:7px;line-height:1;opacity:.75;margin-top:1px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pos.filled .pcompare{color:#07130bcc}
+  .pos .pcompare.diff{color:#ffd24f;opacity:.95}
+  .ghost-drag{
+    position:fixed;z-index:999;pointer-events:none;
+    background:var(--accent);color:#07130b;font-weight:700;
+    border-radius:20px;padding:6px 12px;font-size:13px;
+    transform:translate(-50%,-50%);box-shadow:0 6px 16px #0008;
+  }
+
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar button{flex:1;min-width:120px}
+
+  .snack-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  dialog{background:transparent;border:none;padding:0;max-width:92vw}
+  .toast{
+    position:fixed;left:50%;bottom:100px;transform:translateX(-50%);
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:10px 16px;border-radius:24px;font-size:13px;z-index:500;
+    opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+  .sel-wrap{display:flex;gap:8px}
+  .sel-wrap select{flex:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ <span id="teamNameHdr">Team</span> Manager</h1>
+  <p id="teamSub">Tap the team name in Settings to rename</p>
+</header>
+
+<main>
+  <!-- ROSTER -->
+  <section id="view-roster" class="view active">
+    <h2 class="section">Roster</h2>
+    <div class="card">
+      <div class="field">
+        <label>Player name</label>
+        <input id="pName" placeholder="e.g. Jordan" autocomplete="off">
+      </div>
+      <div class="row" style="gap:8px">
+        <div style="flex:1">
+          <label>Number</label>
+          <input id="pNum" type="number" inputmode="numeric" placeholder="#" min="0" max="99">
+        </div>
+        <div style="flex:2">
+          <label>Preferred position</label>
+          <select id="pPos">
+            <option value="">Any</option>
+            <option>GK</option><option>DEF</option><option>MID</option><option>FWD</option>
+          </select>
+        </div>
+      </div>
+      <button class="wide" style="margin-top:12px" onclick="addPlayer()">Add Player</button>
+    </div>
+    <div id="rosterList"></div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section id="view-schedule" class="view">
+    <h2 class="section">Game Schedule</h2>
+    <div class="card">
+      <div class="field">
+        <label>Opponent</label>
+        <input id="gOpp" placeholder="e.g. Riverside Rockets" autocomplete="off">
+      </div>
+      <div class="row">
+        <div style="flex:1">
+          <label>Date</label>
+          <input id="gDate" type="date">
+        </div>
+        <div style="flex:1">
+          <label>Time</label>
+          <input id="gTime" type="time">
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Location (home / away or field)</label>
+        <input id="gLoc" placeholder="e.g. Home – Field 3" autocomplete="off">
+      </div>
+      <button class="wide" onclick="addGame()">Add Game</button>
+    </div>
+    <div id="scheduleList"></div>
+  </section>
+
+  <!-- SNACKS -->
+  <section id="view-snacks" class="view">
+    <h2 class="section">Snack Rotation</h2>
+    <div class="card">
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted)">
+        Auto-assigns a parent to each upcoming game, rotating through your roster so everyone takes a turn.
+      </p>
+      <div class="toolbar">
+        <button onclick="autoRotateSnacks()">Auto-Rotate</button>
+        <button class="secondary" onclick="clearSnacks()">Clear</button>
+      </div>
+    </div>
+    <div id="snackList"></div>
+  </section>
+
+  <!-- LINEUP -->
+  <section id="view-lineup" class="view">
+    <h2 class="section">Field Lineup</h2>
+    <div class="card" style="padding:10px">
+      <div class="seg" id="lineupSeg">
+        <button data-key="current" onclick="switchLineup('current')">This Game</button>
+        <button data-key="next" onclick="switchLineup('next')">Next Game</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin:0 2px 10px;color:var(--muted);font-size:12px;cursor:pointer">
+        <input type="checkbox" id="compareChk" style="width:auto" onchange="renderLineup()">
+        Show the other lineup for comparison
+      </label>
+      <div class="sel-wrap" style="margin-bottom:10px">
+        <select id="formationSel" onchange="applyFormation()">
+          <option value="1-2-3-1">7-a-side · 2-3-1</option>
+          <option value="1-3-2-1">7-a-side · 3-2-1</option>
+          <option value="1-4-3-3">11-a-side · 4-3-3</option>
+          <option value="1-4-4-2">11-a-side · 4-4-2</option>
+        </select>
+        <button class="secondary" onclick="clearLineup()">Clear</button>
+      </div>
+      <div id="field" class="field-wrap">
+        <div class="mark fw-halfway"></div>
+        <div class="mark fw-circle"></div>
+        <div class="mark fw-box-top"></div>
+        <div class="mark fw-box-bot"></div>
+      </div>
+      <p class="hint">Drag a player onto a spot, or tap a player then tap a spot. Tap a filled spot to remove.</p>
+      <div id="bench" class="bench"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h2 class="section">Settings</h2>
+    <div class="card">
+      <div class="field">
+        <label>Team name</label>
+        <input id="teamNameInput" placeholder="Team name" autocomplete="off">
+      </div>
+      <button class="wide secondary" onclick="saveTeamName()">Save Team Name</button>
+    </div>
+    <div class="card">
+      <h2 class="section" style="margin-bottom:8px">Data</h2>
+      <button class="wide secondary" style="margin-bottom:8px" onclick="exportData()">Export (copy to clipboard)</button>
+      <button class="wide secondary" style="margin-bottom:8px" onclick="importData()">Import from text</button>
+      <button class="wide" style="background:var(--danger);color:#fff" onclick="resetAll()">Reset Everything</button>
+    </div>
+    <p class="hint">Everything is saved automatically in this browser only.</p>
+  </section>
+</main>
+
+<nav>
+  <button data-view="roster" class="active" onclick="show('roster')"><span class="ico">👥</span>Roster</button>
+  <button data-view="schedule" onclick="show('schedule')"><span class="ico">📅</span>Games</button>
+  <button data-view="snacks" onclick="show('snacks')"><span class="ico">🍎</span>Snacks</button>
+  <button data-view="lineup" onclick="show('lineup')"><span class="ico">⚽</span>Lineup</button>
+  <button data-view="settings" onclick="show('settings')"><span class="ico">⚙️</span>More</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------- State & persistence ---------- */
+const STORAGE_KEY = "youthTeamManager.v1";
+const COLORS = ["#3ddc84","#4f9cff","#ffb84f","#ff7ab8","#b580ff","#4fd6d6","#ffd24f","#ff8a5c","#7ee787","#8ab4ff"];
+
+const FORMATIONS = {
+  // [label, [{label, x%, y%}]]  y small = top (attacking), y large = bottom (own goal)
+  "1-2-3-1":[
+    {l:"GK",x:50,y:92},
+    {l:"DEF",x:33,y:74},{l:"DEF",x:67,y:74},
+    {l:"MID",x:22,y:52},{l:"MID",x:50,y:52},{l:"MID",x:78,y:52},
+    {l:"FWD",x:50,y:26}
+  ],
+  "1-3-2-1":[
+    {l:"GK",x:50,y:92},
+    {l:"DEF",x:24,y:74},{l:"DEF",x:50,y:76},{l:"DEF",x:76,y:74},
+    {l:"MID",x:35,y:50},{l:"MID",x:65,y:50},
+    {l:"FWD",x:50,y:26}
+  ],
+  "1-4-3-3":[
+    {l:"GK",x:50,y:93},
+    {l:"DEF",x:18,y:76},{l:"DEF",x:39,y:78},{l:"DEF",x:61,y:78},{l:"DEF",x:82,y:76},
+    {l:"MID",x:28,y:54},{l:"MID",x:50,y:56},{l:"MID",x:72,y:54},
+    {l:"FWD",x:22,y:28},{l:"FWD",x:50,y:24},{l:"FWD",x:78,y:28}
+  ],
+  "1-4-4-2":[
+    {l:"GK",x:50,y:93},
+    {l:"DEF",x:18,y:76},{l:"DEF",x:39,y:78},{l:"DEF",x:61,y:78},{l:"DEF",x:82,y:76},
+    {l:"MID",x:18,y:54},{l:"MID",x:39,y:56},{l:"MID",x:61,y:56},{l:"MID",x:82,y:54},
+    {l:"FWD",x:38,y:28},{l:"FWD",x:62,y:28}
+  ]
+};
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return migrate(JSON.parse(raw));
+  }catch(e){}
+  return loadDefaults();
+}
+function migrate(s){
+  // v1 stored a single `lineup`; move it into the two-slot `lineups` model.
+  if(!s.lineups){
+    s.lineups = { current: s.lineup || {}, next: {} };
+    delete s.lineup;
+  }
+  if(!s.lineups.current) s.lineups.current = {};
+  if(!s.lineups.next) s.lineups.next = {};
+  if(!s.activeLineup) s.activeLineup = "current";
+  return s;
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+/* ---------- Helpers ---------- */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function colorFor(id){
+  const p = state.players.find(x=>x.id===id);
+  if(!p) return "#555";
+  const i = state.players.indexOf(p);
+  return COLORS[i % COLORS.length];
+}
+function initials(name){
+  const parts = name.trim().split(/\s+/);
+  if(parts.length===1) return parts[0].slice(0,2).toUpperCase();
+  return (parts[0][0]+parts[parts.length-1][0]).toUpperCase();
+}
+function playerById(id){ return state.players.find(p=>p.id===id); }
+function esc(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1600);
+}
+
+/* ---------- Navigation ---------- */
+function show(view){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+view).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  window.scrollTo(0,0);
+  if(view==="snacks") renderSnacks();
+  if(view==="lineup") renderLineup();
+}
+
+/* ---------- Roster ---------- */
+function addPlayer(){
+  const name = document.getElementById("pName").value.trim();
+  if(!name){ toast("Enter a name"); return; }
+  const num = document.getElementById("pNum").value.trim();
+  const pos = document.getElementById("pPos").value;
+  state.players.push({id:uid(), name, num, pos});
+  document.getElementById("pName").value="";
+  document.getElementById("pNum").value="";
+  document.getElementById("pPos").value="";
+  save(); renderRoster();
+  toast(name+" added");
+}
+function removePlayer(id){
+  const p = playerById(id);
+  if(!p) return;
+  if(!confirm("Remove "+p.name+"?")) return;
+  state.players = state.players.filter(x=>x.id!==id);
+  // clean references
+  for(const g in state.snacks){ if(state.snacks[g]===id) delete state.snacks[g]; }
+  for(const key in state.lineups){
+    const lu=state.lineups[key];
+    for(const k in lu){ if(lu[k]===id) delete lu[k]; }
+  }
+  save(); renderRoster();
+}
+function renderRoster(){
+  const el = document.getElementById("rosterList");
+  if(!state.players.length){ el.innerHTML='<div class="empty">No players yet. Add your first above.</div>'; return; }
+  el.innerHTML = state.players.map(p=>`
+    <div class="list-item">
+      <div class="avatar" style="background:${colorFor(p.id)}">${p.num?("#"+esc(p.num)):esc(initials(p.name))}</div>
+      <div class="meta">
+        <div class="name">${esc(p.name)}</div>
+        <div class="sub">${p.pos?esc(p.pos):"Any position"}${p.num?" · #"+esc(p.num):""}</div>
+      </div>
+      <button class="icon" onclick="removePlayer('${p.id}')" title="Remove">🗑</button>
+    </div>`).join("");
+}
+
+/* ---------- Schedule ---------- */
+function addGame(){
+  const opp = document.getElementById("gOpp").value.trim();
+  if(!opp){ toast("Enter opponent"); return; }
+  const date = document.getElementById("gDate").value;
+  const time = document.getElementById("gTime").value;
+  const loc = document.getElementById("gLoc").value.trim();
+  state.games.push({id:uid(), opp, date, time, loc, result:""});
+  sortGames();
+  document.getElementById("gOpp").value="";
+  document.getElementById("gLoc").value="";
+  save(); renderSchedule();
+  toast("Game added");
+}
+function sortGames(){
+  state.games.sort((a,b)=>{
+    const ka=(a.date||"9999")+(a.time||"");
+    const kb=(b.date||"9999")+(b.time||"");
+    return ka<kb?-1:ka>kb?1:0;
+  });
+}
+function removeGame(id){
+  if(!confirm("Delete this game?")) return;
+  state.games = state.games.filter(g=>g.id!==id);
+  delete state.snacks[id];
+  save(); renderSchedule();
+}
+function setResult(id,val){
+  const g = state.games.find(x=>x.id===id);
+  if(g){ g.result=val; save(); renderSchedule(); }
+}
+function fmtDate(d){
+  if(!d) return "Date TBD";
+  const dt = new Date(d+"T00:00");
+  if(isNaN(dt)) return d;
+  return dt.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+}
+function fmtTime(t){
+  if(!t) return "";
+  const [h,m]=t.split(":").map(Number);
+  const ap=h>=12?"PM":"AM";
+  const hr=((h+11)%12)+1;
+  return hr+":"+String(m).padStart(2,"0")+" "+ap;
+}
+function isUpcoming(g){
+  if(!g.date) return true;
+  const today=new Date(); today.setHours(0,0,0,0);
+  return new Date(g.date+"T00:00")>=today;
+}
+function renderSchedule(){
+  const el=document.getElementById("scheduleList");
+  if(!state.games.length){ el.innerHTML='<div class="empty">No games scheduled yet.</div>'; return; }
+  let nextMarked=false;
+  el.innerHTML = state.games.map(g=>{
+    let tag="";
+    if(isUpcoming(g) && !nextMarked){ tag='<span class="pill next">NEXT</span>'; nextMarked=true; }
+    const snack = state.snacks[g.id] ? playerById(state.snacks[g.id]) : null;
+    return `
+    <div class="list-item" style="align-items:flex-start;flex-direction:column;gap:8px">
+      <div class="row" style="width:100%;gap:10px">
+        <div class="meta">
+          <div class="name">vs ${esc(g.opp)} ${tag}</div>
+          <div class="sub">${fmtDate(g.date)}${g.time?" · "+fmtTime(g.time):""}${g.loc?" · "+esc(g.loc):""}</div>
+          ${snack?`<div class="sub">🍎 Snacks: ${esc(snack.name)}</div>`:""}
+        </div>
+        <button class="icon" onclick="removeGame('${g.id}')">🗑</button>
+      </div>
+      <div class="row" style="width:100%;gap:6px">
+        <select onchange="setResult('${g.id}',this.value)" style="font-size:13px">
+          <option value="" ${g.result===""?"selected":""}>No result</option>
+          <option value="W" ${g.result==="W"?"selected":""}>Win</option>
+          <option value="L" ${g.result==="L"?"selected":""}>Loss</option>
+          <option value="D" ${g.result==="D"?"selected":""}>Draw</option>
+        </select>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- Snacks ---------- */
+function autoRotateSnacks(){
+  if(!state.players.length){ toast("Add players first"); return; }
+  const upcoming = state.games.filter(isUpcoming);
+  if(!upcoming.length){ toast("No upcoming games"); return; }
+  let cursor = state.snackCursor||0;
+  upcoming.forEach(g=>{
+    state.snacks[g.id] = state.players[cursor % state.players.length].id;
+    cursor++;
+  });
+  state.snackCursor = cursor;
+  save(); renderSnacks(); renderSchedule();
+  toast("Snack rotation set");
+}
+function clearSnacks(){
+  state.snacks={}; state.snackCursor=0;
+  save(); renderSnacks(); renderSchedule();
+}
+function assignSnack(gameId,playerId){
+  if(playerId) state.snacks[gameId]=playerId; else delete state.snacks[gameId];
+  save(); renderSchedule();
+}
+function renderSnacks(){
+  const el=document.getElementById("snackList");
+  const upcoming = state.games.filter(isUpcoming);
+  if(!upcoming.length){ el.innerHTML='<div class="empty">Add upcoming games to assign snacks.</div>'; return; }
+  el.innerHTML = upcoming.map(g=>{
+    const opts = '<option value="">— unassigned —</option>' + state.players.map(p=>
+      `<option value="${p.id}" ${state.snacks[g.id]===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+    return `
+    <div class="card">
+      <div class="snack-head">
+        <strong>vs ${esc(g.opp)}</strong>
+        <span class="pill">${fmtDate(g.date)}</span>
+      </div>
+      <select onchange="assignSnack('${g.id}',this.value)">${opts}</select>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- Lineup (field) ---------- */
+let selectedPlayer = null; // id selected via tap
+
+const LINEUP_LABELS = {current:"This Game", next:"Next Game"};
+function activeLineup(){ return state.lineups[state.activeLineup]; }
+function otherKey(){ return state.activeLineup==="current" ? "next" : "current"; }
+function firstName(id){ const p=playerById(id); return p?p.name.split(/\s+/)[0]:""; }
+
+function switchLineup(key){
+  state.activeLineup = key;
+  selectedPlayer = null;
+  save(); renderLineup();
+}
+function applyFormation(){
+  state.formation = document.getElementById("formationSel").value;
+  // slot positions change, so both lineups reset to stay aligned for comparison
+  state.lineups.current = {};
+  state.lineups.next = {};
+  save(); renderLineup();
+}
+function clearLineup(){
+  state.lineups[state.activeLineup] = {};
+  save(); renderLineup();
+}
+function renderLineup(){
+  document.getElementById("formationSel").value = state.formation;
+  document.querySelectorAll("#lineupSeg button").forEach(b=>
+    b.classList.toggle("active", b.dataset.key===state.activeLineup));
+  const compare = document.getElementById("compareChk").checked;
+  const lineup = activeLineup();
+  const other = state.lineups[otherKey()];
+  const field = document.getElementById("field");
+  // remove existing position nodes
+  field.querySelectorAll(".pos").forEach(n=>n.remove());
+  const slots = FORMATIONS[state.formation];
+  slots.forEach((s,i)=>{
+    const node=document.createElement("div");
+    node.className="pos";
+    node.style.left=s.x+"%";
+    node.style.top=s.y+"%";
+    node.dataset.idx=i;
+    const pid = lineup[i];
+    let html;
+    if(pid && playerById(pid)){
+      node.classList.add("filled");
+      node.style.background=colorFor(pid);
+      html=`<div class="pname">${esc(firstName(pid))}</div><div class="plabel">${s.l}</div>`;
+    }else{
+      html=`<div class="plabel">${s.l}</div>`;
+    }
+    if(compare){
+      const opid = other[i];
+      const same = opid && opid===pid;
+      const otherName = opid && playerById(opid) ? firstName(opid) : "—";
+      html += `<div class="pcompare ${same?"":"diff"}">${LINEUP_LABELS[otherKey()].split(" ")[0]}: ${esc(otherName)}</div>`;
+    }
+    node.innerHTML=html;
+    field.appendChild(node);
+  });
+  renderBench();
+  attachFieldHandlers();
+}
+function renderBench(){
+  const bench=document.getElementById("bench");
+  const onField = new Set(Object.values(activeLineup()));
+  if(!state.players.length){ bench.innerHTML='<div class="empty" style="width:100%">Add players in Roster first.</div>'; return; }
+  bench.innerHTML = state.players.map(p=>`
+    <div class="chip ${onField.has(p.id)?"on-field":""} ${selectedPlayer===p.id?"selected":""}" data-pid="${p.id}">
+      <span class="dot" style="background:${colorFor(p.id)}">${p.num?esc(p.num):esc(initials(p.name))}</span>
+      ${esc(p.name.split(/\s+/)[0])}
+    </div>`).join("");
+}
+
+function placePlayer(idx, pid){
+  const lineup = activeLineup();
+  // remove player from any existing slot in this lineup
+  for(const k in lineup){ if(lineup[k]===pid) delete lineup[k]; }
+  lineup[idx]=pid;
+  save(); renderLineup();
+}
+function clearSlot(idx){
+  delete activeLineup()[idx];
+  save(); renderLineup();
+}
+
+/* ---- Tap interaction ---- */
+function attachFieldHandlers(){
+  // chips: tap to select
+  document.querySelectorAll("#bench .chip").forEach(chip=>{
+    chip.onclick=(e)=>{
+      if(chip._dragged){ chip._dragged=false; return; }
+      const pid=chip.dataset.pid;
+      selectedPlayer = (selectedPlayer===pid)?null:pid;
+      renderBench();
+      attachFieldHandlers();
+      if(selectedPlayer) toast("Now tap a spot on the field");
+    };
+  });
+  // positions: tap to place/remove
+  document.querySelectorAll("#field .pos").forEach(node=>{
+    node.onclick=(e)=>{
+      if(node._dragged){ node._dragged=false; return; }
+      const idx=+node.dataset.idx;
+      if(selectedPlayer){
+        placePlayer(idx, selectedPlayer);
+        selectedPlayer=null;
+      }else if(activeLineup()[idx]){
+        clearSlot(idx);
+      }else{
+        toast("Select a player first");
+      }
+    };
+  });
+}
+
+/* ---- Drag & drop (pointer based: works mouse + touch) ---- */
+let drag=null;
+function onPointerDown(e){
+  const chip=e.target.closest("#bench .chip");
+  const pos=e.target.closest("#field .pos.filled");
+  const source = chip||pos;
+  if(!source) return;
+  const pid = chip ? chip.dataset.pid : activeLineup()[+pos.dataset.idx];
+  if(!pid) return;
+  const p=playerById(pid); if(!p) return;
+  drag={pid, fromIdx: pos?+pos.dataset.idx:null, source, moved:false, startX:e.clientX, startY:e.clientY};
+  source.setPointerCapture && source.setPointerCapture(e.pointerId);
+}
+function onPointerMove(e){
+  if(!drag) return;
+  const dx=Math.abs(e.clientX-drag.startX), dy=Math.abs(e.clientY-drag.startY);
+  if(!drag.moved && dx+dy<6) return;
+  if(!drag.moved){
+    drag.moved=true;
+    const g=document.createElement("div");
+    g.className="ghost-drag";
+    const p=playerById(drag.pid);
+    g.textContent=p?p.name.split(/\s+/)[0]:"";
+    document.body.appendChild(g);
+    drag.ghost=g;
+  }
+  drag.ghost.style.left=e.clientX+"px";
+  drag.ghost.style.top=e.clientY+"px";
+  // highlight target
+  document.querySelectorAll("#field .pos").forEach(n=>n.classList.remove("drag-over"));
+  const target=targetPosAt(e.clientX,e.clientY);
+  if(target) target.classList.add("drag-over");
+}
+function onPointerUp(e){
+  if(!drag) return;
+  const wasMoved=drag.moved;
+  if(drag.ghost) drag.ghost.remove();
+  document.querySelectorAll("#field .pos").forEach(n=>n.classList.remove("drag-over"));
+  if(wasMoved){
+    const target=targetPosAt(e.clientX,e.clientY);
+    if(target){
+      placePlayer(+target.dataset.idx, drag.pid);
+    }else if(drag.fromIdx!==null){
+      // dropped a field player off the field -> remove
+      if(!isOverField(e.clientX,e.clientY)){
+        clearSlot(drag.fromIdx);
+      }
+    }
+    // mark source so the click handler doesn't also fire
+    if(drag.source) drag.source._dragged=true;
+    selectedPlayer=null;
+  }
+  drag=null;
+}
+function targetPosAt(x,y){
+  const els=document.elementsFromPoint(x,y);
+  for(const el of els){
+    if(el.classList && el.classList.contains("pos")) return el;
+  }
+  return null;
+}
+function isOverField(x,y){
+  const r=document.getElementById("field").getBoundingClientRect();
+  return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+}
+document.addEventListener("pointerdown",onPointerDown);
+document.addEventListener("pointermove",onPointerMove);
+document.addEventListener("pointerup",onPointerUp);
+document.addEventListener("pointercancel",()=>{ if(drag&&drag.ghost)drag.ghost.remove(); drag=null; });
+
+/* ---------- Settings / data ---------- */
+function saveTeamName(){
+  const v=document.getElementById("teamNameInput").value.trim()||"Team";
+  state.teamName=v; save(); applyTeamName();
+  toast("Saved");
+}
+function applyTeamName(){
+  document.getElementById("teamNameHdr").textContent=state.teamName;
+  document.getElementById("teamNameInput").value=state.teamName;
+}
+function exportData(){
+  const txt=JSON.stringify(state);
+  navigator.clipboard?.writeText(txt).then(
+    ()=>toast("Copied to clipboard"),
+    ()=>prompt("Copy your data:",txt)
+  );
+}
+function importData(){
+  const txt=prompt("Paste exported data:");
+  if(!txt) return;
+  try{
+    const obj=JSON.parse(txt);
+    if(!obj.players) throw 0;
+    state=migrate(Object.assign(loadDefaults(),obj));
+    save(); renderAll();
+    toast("Imported");
+  }catch(e){ toast("Invalid data"); }
+}
+function loadDefaults(){
+  return {teamName:"Team",players:[],games:[],snacks:{},snackCursor:0,formation:"1-2-3-1",
+          lineups:{current:{},next:{}},activeLineup:"current"};
+}
+function resetAll(){
+  if(!confirm("Erase ALL data? This cannot be undone.")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state=loadDefaults();
+  renderAll();
+  toast("Reset");
+}
+
+/* ---------- Init ---------- */
+function renderAll(){
+  applyTeamName();
+  renderRoster();
+  sortGames();
+  renderSchedule();
+  renderSnacks();
+  renderLineup();
+}
+renderAll();
+</script>
+</body>
+</html>
